@@ -14,8 +14,7 @@ description: |
 
 Determine what changes are needed to support a new Node.js major version in this
 native C++ addon. The addon uses raw V8 APIs directly — there is no abstraction
-layer shielding it from breaking changes. `nan` and `node-addon-api` are present
-only as header path providers for the build system, not as API wrappers.
+layer shielding it from breaking changes.
 
 This means the V8 API scan is the highest-risk step. Everything else is mechanical.
 
@@ -72,42 +71,18 @@ V8 API "<function_name>" deprecated OR removed OR changed vNEW
 See [references/research-sources.md](references/research-sources.md) for V8 diff
 and changelog sources.
 
-## Step 3 — Check header path providers
+## Step 3 — Verify local build
 
-`nan` and `node-addon-api` are not API abstraction layers in this codebase — they
-are used only to resolve the path to Node.js headers at build time:
-
-- `binding.gyp` uses `require('nan')` to locate Node headers for node-gyp
-- `CMakeLists.txt` uses `require('node-addon-api').include` for the CppUTest build
-
-The check here is minimal: activate the new Node version (e.g. `nvm use X`), then
-run both build steps to confirm headers resolve correctly:
+Activate the new Node version (e.g. `nvm use X`), then run both build steps to
+confirm the addon compiles cleanly against the new Node.js headers:
 
 ```sh
-npm run build          # node-gyp build — uses nan for headers
-npm run test:native    # CppUTest build — uses node-addon-api for headers
+npm run build          # node-gyp build
+npm run test:native    # CppUTest build
 ```
 
 If CppUTest is not installed locally, skip `npm run test:native` and rely on CI
-to surface any header resolution failure for that path.
-
-No API compatibility research is needed for these packages.
-
-If either command fails with a header resolution error, upgrade the offending
-package to a pinned stable version:
-
-```sh
-# Find the latest stable version
-npm view nan version
-npm view node-addon-api version
-
-# Pin the version explicitly in package.json, then install
-npm install nan@X.Y.Z
-# or
-npm install node-addon-api@X.Y.Z
-```
-
-Do not use `@latest` — versions must be pinned.
+to verify that path.
 
 ## Step 4 — Update the hardcoded version define in CMakeLists.txt
 
@@ -152,9 +127,9 @@ which specific jobs have version matrices and which have fixed pinned versions.
 - <guard name>: obsolete since Node <Y> was removed from the matrix — <action: remove / keep>
 - (or: none detected)
 
-### Build system (nan / node-addon-api)
-- Header resolution: OK / FAILED (upgrade needed)
-- Action: none / upgrade <package> to X.Y.Z
+### Local build
+- `npm run build`: OK / FAILED
+- `npm run test:native`: OK / FAILED / SKIPPED (CppUTest not installed)
 
 ### CMakeLists.txt
 - NODE_VERSION define: <current> — <action: no change / update to NODE_VERSION_vX>

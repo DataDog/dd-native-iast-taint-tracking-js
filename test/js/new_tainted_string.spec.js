@@ -169,12 +169,25 @@ describe('Taint strings', function () {
   })
 
   describe('Taint special one char strings', function () {
-    const specialOneCharStrings = ['佫', 'ü', 'ô', 'é', 'à']
+    const specialOneCharStrings = ['佫', 'ü', 'ô', 'é', 'à', '\0', '\uD800']
 
     specialOneCharStrings.forEach((testStr) => {
-      it(`Taint ${testStr}`, function () {
+      it(`Taint ${JSON.stringify(testStr)}`, function () {
         const taintedStr = TaintedUtils.newTaintedString(id, testStr, 'param', 'request')
         assert.strictEqual(true, TaintedUtils.isTainted(id, taintedStr), 'Must be tainted')
+        assert.strictEqual(testStr, taintedStr, 'Strings must be equal')
+      })
+    })
+  })
+
+  describe('Taint strings with embedded NULs, surrogates, and emojis', function () {
+    const specialStrings = ['a\0b', 'a\uD800b', '😂', 'a😂b', '佫\0😂']
+
+    specialStrings.forEach((testStr) => {
+      it(`Taint ${JSON.stringify(testStr)}`, function () {
+        const taintedStr = TaintedUtils.newTaintedString(id, testStr, 'param', 'request')
+        assert.strictEqual(true, TaintedUtils.isTainted(id, taintedStr), 'Must be tainted')
+        assert.strictEqual(false, TaintedUtils.isTainted(id, testStr), 'Original must not be tainted')
         assert.strictEqual(testStr, taintedStr, 'Strings must be equal')
       })
     })

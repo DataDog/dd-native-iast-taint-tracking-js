@@ -4,8 +4,6 @@
 **/
 #include <node.h>
 #include <string>
-#include <locale>
-#include <codecvt>
 #include "jsobject_utils.h"
 #include "../iast_node.h"
 
@@ -35,17 +33,6 @@ int GetIntFromV8ObjectProperty(v8::Isolate* isolate, v8::Local<v8::Context> cont
 
 bool IsExternal(v8::String* originalString) {
     return originalString->IS_EXTERNAL();
-}
-
-void CopyCharArrToUint16Arr(const char* charArr, uint16_t* result) {
-    std::string originalString(charArr);
-    std::u16string utf16 = std::wstring_convert<std::codecvt_utf8_utf16<char16_t>,
-        char16_t>{}.from_bytes(originalString.data());
-    int i = 0;
-    for (char16_t c : utf16) {
-        result[i] = c;
-        i++;
-    }
 }
 }   // namespace utils
 }   // namespace iast

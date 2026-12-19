@@ -63,17 +63,13 @@ void NewTaintedString(const FunctionCallbackInfo<Value>& args) {
     auto type = args[3];
 
     // if string length < 10 then make a new one in order to avoid cache issues.
-    int len =  v8::Local<v8::String>::Cast(args[1])->Length();
+    auto paramStr = v8::Local<v8::String>::Cast(args[1]);
+    int len = paramStr->Length();
     if (len == 0) {
         args.GetReturnValue().Set(args[1]);
         return;
-    } else if (len == 1) {
-        parameterValue = tainted::NewExternalString(isolate, args[1]);
     } else if (len < 10) {
-        v8::String::Utf8Value param1(isolate, args[1]);
-        std::string cppStr(*param1);
-        auto newStr = v8::String::NewFromUtf8(isolate, cppStr.c_str(), v8::NewStringType::kNormal).ToLocalChecked();
-        parameterValue = newStr;
+        parameterValue = tainted::NewStringInstanceForNewTaintedObject(isolate, paramStr);
     }
 
     args.GetReturnValue().Set(parameterValue);

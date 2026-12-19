@@ -180,5 +180,21 @@ describe('Secure marks', function () {
 
       assert(!referenceEqual(originalTaintedValue, taintedWithSecureMarks))
     })
+
+    it('preserves long OneByte, TwoByte, NUL, and surrogate strings when creating new tainted instance', () => {
+      const cases = [
+        'a'.repeat(1024),
+        '佫😂'.repeat(200),
+        'a\0b\uD800c'
+      ]
+      for (const str of cases) {
+        const original = TaintedUtils.newTaintedString(id, str, param, 'REQUEST')
+        const marked = TaintedUtils.addSecureMarksToTaintedString(id, original, 0b1, true)
+        assert.strictEqual(marked, str)
+        assert(!referenceEqual(original, marked))
+        assert.strictEqual(TaintedUtils.getRanges(id, original)[0].secureMarks, 0)
+        assert.strictEqual(TaintedUtils.getRanges(id, marked)[0].secureMarks, 0b1)
+      }
+    })
   })
 })

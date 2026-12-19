@@ -9,8 +9,6 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
-#include <locale>
-#include <codecvt>
 
 namespace iast {
 namespace utils {

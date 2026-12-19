@@ -233,7 +233,7 @@ These are intentionally conservative to bound memory usage per request. To chang
 `src/iastlimits.h`, run `npm run build`, and verify with `npm run test:js-asan` that no
 allocator overflows occur under the new limits.
 
-**V8 string internals:** The module uses `ExternalString` resources (via NAN) to attach
+**V8 string internals:** The module uses V8 `ExternalString` resources to attach
 taint metadata to V8 strings without copying. Short strings (length < 10) are handled
 specially in `NewTaintedString` to avoid V8 string cache collisions. Do not remove that
 branch without understanding V8's string interning.
@@ -290,12 +290,6 @@ Do not add `throw` statements outside of these exception types. Propagate errors
 only when the caller is already inside a try/catch block at the API boundary.
 
 ### Debugging Crashes
-
-For segfaults during JS tests, the `segfault-handler` devDependency prints a stack trace
-before the process exits. Enable it in a test by requiring it at the top:
-```js
-require('segfault-handler').registerHandler('crash.log')
-```
 
 Use `npm run test:js-valgrind` for memory error traces (heap corruption, use-after-free).
 Use `npm run test:js-asan` for faster in-process detection.

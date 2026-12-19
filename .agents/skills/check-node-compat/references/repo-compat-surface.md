@@ -79,30 +79,7 @@ matrix:
 
 ---
 
-## 4. `package.json` — nan and node-addon-api as header path providers
+## 4. `binding.gyp` — no version-specific content
 
-```json
-"nan": "^2.27.0",
-"node-addon-api": "^4.3.0"
-```
-
-**Neither is an API abstraction layer.** The C++ source uses raw V8 APIs directly
-(`#include <node.h>`, `#include <v8.h>`) with no `Nan::` or N-API calls anywhere in
-`src/`. These packages are used exclusively to resolve the path to Node.js headers
-at build time:
-
-- `binding.gyp` calls `require('nan')` to get the Node headers directory for node-gyp
-- `CMakeLists.txt` calls `require('node-addon-api').include` for the CppUTest build
-
-**Compatibility check:** both packages must be able to resolve headers for the new
-Node version. If `npm run build` or `npm run test:native` fails with a header
-resolution error, follow the pinned upgrade instructions in Step 3 of SKILL.md.
-No V8 API compatibility research is needed for these packages themselves.
-
----
-
-## 5. `binding.gyp` — no version-specific content
-
-`binding.gyp` does not reference Node version numbers. The NAN include resolves
-dynamically at build time. No changes expected here unless `nan`'s package
-structure changes.
+`binding.gyp` does not reference Node version numbers. `node-gyp` resolves Node.js
+and V8 headers automatically for the active Node version.

@@ -1,8 +1,7 @@
 # Research Sources for Node.js Compatibility
 
-Quick reference for finding V8 compatibility information. Note: `nan` and
-`node-addon-api` are used only as header path providers in this repo — they are
-not API abstraction layers. V8 API research is the primary concern.
+Quick reference for finding V8 compatibility information. V8 API research is the
+primary concern.
 
 ---
 
@@ -35,18 +34,6 @@ Or browse: `https://github.com/v8/v8/commits/main/include/v8-string.h`
 
 **V8 blog** (major API changes are announced here):
 `https://v8.dev/blog`
-
----
-
-## nan and node-addon-api (header path providers)
-
-These packages are not researched for API compatibility — they only need to resolve
-Node.js headers correctly for the new version. For upgrade instructions (including
-how to pin versions correctly), see Step 3 of SKILL.md.
-
-For reference only (not required for a standard compat check):
-- NAN releases: `https://github.com/nodejs/nan/releases`
-- node-addon-api CHANGELOG: `https://github.com/nodejs/node-addon-api/blob/main/CHANGELOG.md`
 
 ---
 

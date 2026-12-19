@@ -22,9 +22,6 @@
                 "./src/api/array_join.cc",
                 "./src/iast.cc"
             ],
-            "include_dirs" : [
-                "<!(node -e \"require('nan')\")"
-            ],
             "cflags!": [ "-fno-exceptions", "-fno-rtti" ],
             "cflags_cc!": [ "-fno-exceptions", "-fno-rtti" ],
             "cflags_cc": [

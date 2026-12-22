@@ -206,3 +206,51 @@ TEST(Pool, double_clear)
     it = stringPool->begin();
     STRCMP_EQUAL("bar", it->c_str());
 }
+
+TEST(Pool, clear_destroys_all_slots_including_last)
+{
+    struct Counted {
+        int* destroyed;
+        explicit Counted(int* d) : destroyed(d) {}
+        ~Counted() { (*destroyed)++; }
+    };
+
+    const size_t capacity = 8;
+    int destroyed = 0;
+    Pool<Counted, capacity> pool;
+
+    for (size_t i = 0; i < capacity; ++i) {
+        pool.Pop(&destroyed);
+    }
+
+    size_t visited = 0;
+    for (auto it = pool.begin(); it != pool.end(); ++it) {
+        visited++;
+    }
+    CHECK_EQUAL(capacity, visited);
+
+    pool.Clear();
+    CHECK_EQUAL(static_cast<int>(capacity), destroyed);
+}
+
+TEST(Pool, push_pop_clear_reuse)
+{
+    const size_t capacity = 4;
+    Pool<std::string, capacity> pool;
+
+    auto a = pool.Pop("a");
+    auto b = pool.Pop("b");
+    pool.Push(a);
+    pool.Push(a);
+
+    auto c = pool.Pop("c");
+    POINTERS_EQUAL(a, c);
+    STRCMP_EQUAL("c", c->c_str());
+    STRCMP_EQUAL("b", b->c_str());
+
+    pool.Clear();
+    for (size_t i = 0; i < capacity; ++i) {
+        CHECK(pool.Pop("x") != nullptr);
+    }
+    CHECK_THROWS(PoolBadAlloc, pool.Pop("overflow"));
+}

@@ -8,7 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
+#include <iterator>
 #include <memory>
 #include <utility>
 
@@ -37,8 +37,8 @@ class Pool final {
         using reference         = Element&;
 
         iterator(pointer p, pointer end) : _ptr(p), _end(end) {}
-        T* operator *() const { return reinterpret_cast<T*>(&(*_ptr)->storage); }
-        T* operator ->() { return reinterpret_cast<T*>(&(*_ptr)->storage); }
+        T* operator *() const { return *_ptr ? reinterpret_cast<T*>(&(*_ptr)->storage) : nullptr; }
+        T* operator ->() { return **this; }
         iterator& operator ++() {
             do {
                 _ptr++;
@@ -54,40 +54,44 @@ class Pool final {
     };
 
     Pool() {
-        for (size_t i = 1; i < N; ++i) {
-            _pool[i - 1].next = &_pool[i];
-        }
-        _nextAvail = &_pool[0];
+        _used[0] = nullptr;
     }
 
     Pool(const Pool&) = delete;
     Pool(Pool&&) = delete;
-    ~Pool() = default;
+    ~Pool() {
+        Clear();
+    }
 
     void Clear() {
-        for (size_t i = 1; i < N; ++i) {
-            if (_used[i - 1]) {
-                _used[i - 1] = nullptr;
-                auto p = reinterpret_cast<T*>(&_pool[i - 1].storage);
+        for (size_t i = 0; i < _highWater; ++i) {
+            if (_used[i]) {
+                auto p = reinterpret_cast<T*>(&_pool[i].storage);
+                _used[i] = nullptr;
                 p->~T();
             }
-            _pool[i - 1].next = &_pool[i];
         }
-        _used[N - 1] = nullptr;
-        _nextAvail = &_pool[0];
+        _highWater = 0;
+        _freeList = nullptr;
     }
 
     template<class ...Args>
-        T* Pop(Args&& ...args) {
-            auto element = _nextAvail;
-            if (!element) {
-                throw PoolBadAlloc();
-            }
-
-            _nextAvail = element->next;
-            _used[element - &_pool[0]] = element;
-            return new (reinterpret_cast<Element*>(&element->storage)) T(std::forward<Args>(args)...);
+    T* Pop(Args&& ...args) {
+        Element* element;
+        if (_freeList != nullptr) {
+            element = _freeList;
+            _freeList = element->next;
+        } else if (_highWater < N) {
+            element = &_pool[_highWater];
+            _used[++_highWater] = nullptr;
+        } else {
+            throw PoolBadAlloc();
         }
+
+        T* obj = new (&element->storage) T(std::forward<Args>(args)...);
+        _used[element - &_pool[0]] = element;
+        return obj;
+    }
 
     void Push(T* p) noexcept {
         if (p == nullptr) {
@@ -95,45 +99,57 @@ class Pool final {
         }
 
         auto element = reinterpret_cast<Element*>(p);
-        if ((element < &_pool[0] || element > &_pool[N - 1])) {
+        if (element < &_pool[0] || element >= &_pool[_highWater]) {
+            return;
+        }
+
+        size_t idx = static_cast<size_t>(element - &_pool[0]);
+        if (_used[idx] != element) {
             return;
         }
 
         p->~T();
-        element->next = _nextAvail;
-        _nextAvail = element;
-        _used[element - &_pool[0]] = nullptr;
+        element->next = _freeList;
+        _freeList = element;
+        _used[idx] = nullptr;
     }
 
     iterator begin() {
         auto first = &_used[0];
-        while (first < &_used[N - 1] && !*first) {
+        auto last = &_used[_highWater];
+        while (first < last && !*first) {
             first++;
         }
-        return iterator(first, &_used[N - 1]);
+        return iterator(first, last);
     }
 
     iterator end() {
-        return iterator(&_used[N - 1], &_used[N - 1]); }
+        return iterator(&_used[_highWater], &_used[_highWater]);
+    }
 
     Pool& operator =(const Pool&) = delete;
 
     Pool& operator =(Pool&& other) noexcept {
-        if (this == &other)
+        if (this == &other) {
             return *this;
+        }
 
+        Clear();
         _pool = std::move(other._pool);
         _used = std::move(other._used);
-        _nextAvail = other._nextAvail;
+        _freeList = other._freeList;
+        _highWater = other._highWater;
 
-        other._nextAvail = nullptr;
+        other._freeList = nullptr;
+        other._highWater = 0;
         return *this;
     }
 
  private:
-    std::unique_ptr<Element[]> _pool = std::make_unique<Element[]>(N);
-    std::unique_ptr<Element*[]> _used = std::make_unique<Element*[]>(N);
-    Element* _nextAvail = nullptr;
+    std::unique_ptr<Element[]> _pool{new Element[N]};
+    std::unique_ptr<Element*[]> _used{new Element*[N + 1]};
+    Element* _freeList = nullptr;
+    size_t _highWater = 0;
 };
 
 }  // namespace container

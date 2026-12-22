@@ -8,6 +8,7 @@
 
 #include <stddef.h>
 #include <cstdint>
+#include <cstring>
 #include <iostream>
 
 #include "../weakiface.h"
@@ -42,10 +43,10 @@ class WeakMap {
     }
 
     void Clean() {
-        // TODO(julio): check memset std::fill for performance.
-        for (size_t i = 0; i < N; i++) {
-            this->items[i] = nullptr;
+        if (_count == 0) {
+            return;
         }
+        std::memset(this->items, 0, sizeof(this->items));
         _count = 0;
     }
 

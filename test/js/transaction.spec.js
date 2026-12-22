@@ -88,4 +88,27 @@ describe('Transaction', function () {
     TaintedUtils.removeTransaction(id)
     TaintedUtils.removeTransaction(id)
   })
+
+  it('Reused transaction does not leak ranges from previous transaction', function () {
+    TaintedUtils.setMaxTransactions(1)
+
+    const id1 = TaintedUtils.createTransaction('1')
+    const s1 = TaintedUtils.newTaintedString(id1, 'first-secret', 'p1', 'REQUEST')
+    const s2 = TaintedUtils.newTaintedString(id1, 'second-secret', 'p2', 'REQUEST')
+    const sep = TaintedUtils.concat(id1, ':' + s2, ':', s2)
+    const combined1 = TaintedUtils.concat(id1, s1 + sep, s1, sep)
+    assert.strictEqual(TaintedUtils.getRanges(id1, combined1).length, 2)
+    TaintedUtils.removeTransaction(id1)
+
+    const id2 = TaintedUtils.createTransaction('2')
+    assert.strictEqual(TaintedUtils.isTainted(id2, s1), false)
+    const fresh = TaintedUtils.newTaintedString(id2, 'fresh-value', 'p3', 'QUERY')
+    const combined2 = TaintedUtils.concat(id2, 'prefix-' + fresh, 'prefix-', fresh)
+    const ranges = TaintedUtils.getRanges(id2, combined2)
+    assert.strictEqual(ranges.length, 1)
+    assert.strictEqual(ranges[0].start, 7)
+    assert.strictEqual(ranges[0].end, 18)
+    assert.strictEqual(ranges[0].iinfo.parameterName, 'p3')
+    TaintedUtils.removeTransaction(id2)
+  })
 })

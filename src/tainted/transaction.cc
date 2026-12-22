@@ -23,7 +23,6 @@ void Transaction::Clean() noexcept {
     cleanInputInfos();
     _rangesPool.Clear();
     cleanSharedVectors();
-    _sharedRangesPool.Clear();
     _taintedObjPool.Clear();
 
     // Clean up V8 persistent reference
@@ -49,6 +48,7 @@ void Transaction::cleanInputInfos() noexcept {
 void Transaction::cleanSharedVectors() {
     while (!_usedSharedRanges.empty()) {
         auto sr = _usedSharedRanges.front();
+        sr->Clear();
         _sharedRangesPool.Push(sr);
         _usedSharedRanges.pop();
     }
